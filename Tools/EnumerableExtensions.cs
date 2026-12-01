@@ -76,7 +76,7 @@ public static class EnumerableExtensions
         => items.Select(selector).Sum();
 
     public static T Product<T>(this IEnumerable<T> items) where T : INumber<T>
-        => items.Aggregate((total, x) => total * x);
+        => items.Aggregate(T.One, (total, x) => total * x);
 
     public static TOut Product<T, TOut>(this IEnumerable<T> items, Func<T, TOut> selector) where TOut : INumber<TOut>
         => items.Select(selector).Product();
