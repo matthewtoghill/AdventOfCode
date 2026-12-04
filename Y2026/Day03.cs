@@ -40,8 +40,8 @@ internal class Day03() : GridSolver(2026, 3)
 
     private int Part2()
     {
-        var trees = GridMap.Where(x => x.Value == '#').Select(x => x.Key).ToHashSet();
-        var treeList = trees.ToList();
+        var treeList = GridMap.Where(x => x.Value == '#').Select(x => x.Key).ToList();
+        var trees = treeList.ToHashSet();
         var result = 0;
         int[] signs = [1, -1];
 
@@ -55,9 +55,6 @@ internal class Day03() : GridSolver(2026, 3)
                 var dx = c2.X - c1.X;
                 var dy = c2.Y - c1.Y;
 
-                if (dx == 0 && dy == 0)
-                    continue;
-
                 foreach (var sign in signs)
                 {
                     var px = dy * sign;
@@ -69,6 +66,7 @@ internal class Day03() : GridSolver(2026, 3)
             }
         }
 
+        // Each square is counted 4 times, once for each side.
         return result / 4;
     }
 }
