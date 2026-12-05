@@ -95,9 +95,13 @@ public static class EnumerableExtensions
 
 
     public static IEnumerable<IEnumerable<T>> GetSubsetVariations<T>(this IEnumerable<T> items, int excludeCount)
-        => Enumerable.Range(0, 1 << items.Count())
-                     .Where(mask => BitOperations.PopCount((uint)mask) == items.Count() - excludeCount)
-                     .Select(mask => items.Where((_, index) => (mask & (1 << index)) != 0));
+    {
+        var source = items.ToArray();
+        var sourceCount = source.Length;
+        return Enumerable.Range(0, 1 << sourceCount)
+                         .Where(mask => BitOperations.PopCount((uint)mask) == sourceCount - excludeCount)
+                         .Select(mask => source.Where((_, index) => (mask & (1 << index)) != 0));
+    }
 
     public static IEnumerable<IEnumerable<T>> GetPermutations<T>(this IEnumerable<T> list)
     {
@@ -129,6 +133,15 @@ public static class EnumerableExtensions
                     select list[i];
     }
 
+    public static IEnumerable<IEnumerable<T>> GetPowerSet<T>(this List<T> list, int maxCount)
+    {
+        return from m in Enumerable.Range(0, 1 << list.Count)
+               select
+                    from i in Enumerable.Range(0, int.Min(maxCount, list.Count))
+                    where (m & (1 << i)) != 0
+                    select list[i];
+    }
+
     public static IEnumerable<IEnumerable<T>> GeneratePermutations<T>(this IEnumerable<T> items, int quantity)
     {
         if (quantity == 1)
@@ -136,5 +149,71 @@ public static class EnumerableExtensions
 
         return items.GeneratePermutations(quantity - 1)
                     .SelectMany(x => items, (x, item) => x.Append(item));
+    }
+
+    public static IEnumerable<IEnumerable<T>> GetPermutationsUpTo<T>(this IEnumerable<T> items, int maxCount)
+    {
+        if (maxCount < 0) throw new ArgumentOutOfRangeException(nameof(maxCount));
+
+        var source = items.ToArray();
+
+        if (maxCount > source.Length) maxCount = source.Length;
+
+        for (var count = 1; count <= maxCount; count++)
+        {
+            foreach (var permutation in GetPermutationsExact(source, count))
+                yield return permutation;
+        }
+    }
+
+    private static IEnumerable<IEnumerable<T>> GetPermutationsExact<T>(T[] items, int count)
+    {
+        if (count == 0)
+        {
+            yield return [];
+            yield break;
+        }
+
+        for (var i = 0; i < items.Length; i++)
+        {
+            var current = items[i];
+            var remaining = items
+                .Where((_, index) => index != i)
+                .ToArray();
+
+            foreach (var rest in GetPermutationsExact(remaining, count - 1))
+                yield return new[] { current }.Concat(rest);
+        }
+    }
+
+    public static IEnumerable<IEnumerable<T>> GeneratePermutationsUpTo<T>(this IEnumerable<T> items, int quantity)
+    {
+        if (quantity < 0)
+            throw new ArgumentOutOfRangeException(nameof(quantity));
+
+        var source = items.ToArray();
+
+        for (var length = 1; length <= quantity; length++)
+        {
+            foreach (var permutation in GeneratePermutationsWithRepetition(source, length))
+                yield return permutation;
+        }
+    }
+
+    private static IEnumerable<IEnumerable<T>> GeneratePermutationsWithRepetition<T>(T[] items, int length)
+    {
+        if (length == 0)
+        {
+            yield return [];
+            yield break;
+        }
+
+        foreach (var item in items)
+        {
+            foreach (var rest in GeneratePermutationsWithRepetition(items, length - 1))
+            {
+                yield return new[] { item }.Concat(rest);
+            }
+        }
     }
 }
